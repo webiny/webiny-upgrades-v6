@@ -80,11 +80,11 @@ describe("Upgrade 6.5.6 - execute", () => {
         vi.clearAllMocks();
     });
 
-    it("sets @types/node devDependency to ^24.19.5", async () => {
+    it("sets @types/node devDependency to ^26.6.12", async () => {
         const file = createMockPackageJsonFile();
         const upgrade = createContainer(file).resolve(Upgrade);
         await upgrade.execute();
-        expect(file.getDevDependency("@types/node")).toBe("^24.19.5");
+        expect(file.getDevDependency("@types/node")).toBe("^26.6.12");
     });
 
     it("sets @types/react devDependency to 18.3.33", async () => {

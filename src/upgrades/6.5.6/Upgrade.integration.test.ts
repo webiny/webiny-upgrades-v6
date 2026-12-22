@@ -16,7 +16,7 @@ describe("Upgrade 6.5.6 - integration", () => {
 
         const pkg = harness.readPackageJson();
 
-        expect(pkg.devDependencies?.["@types/node"]).toBe("^24.19.5");
+        expect(pkg.devDependencies?.["@types/node"]).toBe("^26.6.12");
         expect(pkg.devDependencies?.["@types/react"]).toBe("18.3.33");
         expect((pkg as Record<string, unknown>).engines).toEqual({ node: ">=24.0.0" });
         expect(pkg.dependencies?.["@webiny/cli"]).toBe("6.5.6");
