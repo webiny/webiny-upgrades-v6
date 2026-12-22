@@ -94,6 +94,21 @@ describe("Upgrade 6.5.6 - execute", () => {
         expect(file.getDevDependency("@types/react")).toBe("18.3.33");
     });
 
+    it("sets engines.node to >=24.0.0 when engines is missing", async () => {
+        const file = createMockPackageJsonFile();
+        const upgrade = createContainer(file).resolve(Upgrade);
+        await upgrade.execute();
+        expect(file.get("engines")).toEqual({ node: ">=24.0.0" });
+    });
+
+    it("replaces engines.node and keeps other engines", async () => {
+        const file = createMockPackageJsonFile();
+        file.set("engines", { node: "^24.0.0", yarn: ">=4.0.0" });
+        const upgrade = createContainer(file).resolve(Upgrade);
+        await upgrade.execute();
+        expect(file.get("engines")).toEqual({ node: ">=24.0.0", yarn: ">=4.0.0" });
+    });
+
     it("saves the package.json after setting dependencies", async () => {
         const file = createMockPackageJsonFile();
         const container = createContainer(file);

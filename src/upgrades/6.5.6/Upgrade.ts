@@ -18,6 +18,9 @@ class UpgradeImpl implements UpgradeAbstraction.Interface {
         const packageJson = this.packageJsonTool.loadOrThrow();
         packageJson.setDevDependency("@types/node", "^24.19.5");
         packageJson.setDevDependency("@types/react", "18.3.33");
+
+        const engines = packageJson.get("engines") as Record<string, string> | null;
+        packageJson.set("engines", { ...engines, node: ">=24.0.0" });
         this.packageJsonTool.save(packageJson);
     }
 }
