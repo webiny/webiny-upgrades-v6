@@ -7,7 +7,7 @@ on:
   push:
     branches: [main]
 
-permissions: read-all
+permissions: {}
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -22,7 +22,6 @@ jobs:
       security-events: write
       id-token: write
       contents: read
-      actions: read
 
     steps:
       - name: Harden runner
