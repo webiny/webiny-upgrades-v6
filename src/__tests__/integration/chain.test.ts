@@ -5,11 +5,11 @@ import { createUpgradeIntegrationHarness } from "../utils/createUpgradeIntegrati
 const fixtureDir = path.join(import.meta.dirname, "..", "fixtures", "chain", "before");
 
 describe("Upgrade chain - integration", () => {
-    it("runs all shipped upgrades from 6.0.0 to 6.5.0 in semver order", async () => {
+    it("runs all shipped upgrades from 6.0.0 to 6.5.6 in semver order", async () => {
         const harness = await createUpgradeIntegrationHarness({
             fixtureDir,
             currentVersion: "6.0.0",
-            targetVersion: "6.5.0"
+            targetVersion: "6.5.6"
         });
 
         await harness.run();
@@ -21,22 +21,23 @@ describe("Upgrade chain - integration", () => {
             "6.3.0",
             "6.4.0",
             "6.4.4",
-            "6.5.0"
+            "6.5.0",
+            "6.5.6"
         ]);
 
         const pkg = harness.readPackageJson();
 
-        expect(pkg.dependencies?.["@webiny/cli"]).toBe("6.5.0");
-        expect(pkg.dependencies?.webiny).toBe("6.5.0");
-        expect(pkg.dependencies?.["@webiny/mcp"]).toBe("6.5.0");
+        expect(pkg.dependencies?.["@webiny/cli"]).toBe("6.5.6");
+        expect(pkg.dependencies?.webiny).toBe("6.5.6");
+        expect(pkg.dependencies?.["@webiny/mcp"]).toBe("6.5.6");
 
-        expect(pkg.devDependencies?.["@types/node"]).toBe("^24.19.2");
+        expect(pkg.devDependencies?.["@types/node"]).toBe("^26.6.12");
         expect(pkg.devDependencies?.typescript).toBe("7.0.2");
         expect(pkg.packageManager).toBe("yarn@4.18.1");
         expect(pkg.dependencies?.react).toBe("18.3.1");
         expect(pkg.dependencies?.["react-dom"]).toBe("18.3.1");
         expect(pkg.devDependencies?.react).toBeUndefined();
         expect(pkg.devDependencies?.["react-dom"]).toBeUndefined();
-        expect(pkg.devDependencies?.["@types/react"]).toBe("18.3.31");
+        expect(pkg.devDependencies?.["@types/react"]).toBe("18.3.33");
     });
 });
