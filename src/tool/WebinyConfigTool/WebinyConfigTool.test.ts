@@ -58,7 +58,8 @@ describe("WebinyConfigTool", () => {
                 addChild: vi.fn(),
                 insertBefore: vi.fn(),
                 insertAfter: vi.fn(),
-                contains: vi.fn()
+                contains: vi.fn(),
+                rename: vi.fn()
             },
             save: vi.fn()
         };

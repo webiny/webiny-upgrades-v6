@@ -21,9 +21,11 @@ const createContainer = (
     packageJsonFile: PackageJsonFile.Interface = createMockPackageJsonFile({
         dependencies: { webiny: "6.5.0", "@webiny/cli": "6.5.0" }
     }),
-    // Results of successive `jsx.contains("Api.Mailer.Smtp")` calls.
-    containsSmtp: boolean[] = [false, true]
+    // The tags `webiny.config.tsx` renders before the upgrade, and whether tags can be added to it.
+    config: { tags?: string[]; editable?: boolean } = {}
 ) => {
+    const { tags = [], editable = true } = config;
+    const renderedTags = new Set(tags);
     const container = new Container();
     container.registerInstance(PackageJsonTool, {
         load: vi.fn().mockReturnValue(packageJsonFile),
@@ -33,13 +35,19 @@ const createContainer = (
     const mockWebinyConfigFile = {
         imports: { add: vi.fn(), remove: vi.fn() },
         jsx: {
-            addChild: vi.fn(),
+            addChild: vi.fn((tag: string) => {
+                if (editable) {
+                    renderedTags.add(tag);
+                }
+            }),
             insertBefore: vi.fn(),
             insertAfter: vi.fn(),
-            contains: containsSmtp.reduce(
-                (mock, value) => mock.mockReturnValueOnce(value),
-                vi.fn().mockReturnValue(containsSmtp[containsSmtp.length - 1])
-            )
+            contains: vi.fn((tag: string) => renderedTags.has(tag)),
+            rename: vi.fn((tag: string, newTag: string) => {
+                if (renderedTags.delete(tag)) {
+                    renderedTags.add(newTag);
+                }
+            })
         },
         save: vi.fn()
     };
@@ -84,6 +92,52 @@ describe("Upgrade 6.6.0 - canHandle", () => {
 describe("Upgrade 6.6.0 - execute", () => {
     beforeEach(() => {
         vi.clearAllMocks();
+    });
+
+    it.each([
+        ["renders no storage", []],
+        ["renders OpenSearch", ["Infra.OpenSearch"]],
+        ["only configures DynamoDB's recovery", ["Infra.Core.DynamoDb.Pitr"]]
+    ])("adds <Infra.Core.DynamoDb /> when the project %s", async (_, tags) => {
+        const container = createContainer(undefined, { tags });
+        await container.resolve(Upgrade).execute();
+
+        const mockFile = vi.mocked(container.resolve(WebinyConfigTool).read).mock.results[0].value;
+        expect(mockFile.jsx.addChild).toHaveBeenCalledWith("Infra.Core.DynamoDb", {
+            comment: expect.stringContaining("main storage")
+        });
+        expect(container.resolve(Logger).warn).not.toHaveBeenCalled();
+    });
+
+    it("adds no second DynamoDB line when the project already renders <Infra.Core.DynamoDb />", async () => {
+        const container = createContainer(undefined, { tags: ["Infra.Core.DynamoDb"] });
+        await container.resolve(Upgrade).execute();
+
+        const mockFile = vi.mocked(container.resolve(WebinyConfigTool).read).mock.results[0].value;
+        expect(mockFile.jsx.addChild).not.toHaveBeenCalledWith(
+            "Infra.Core.DynamoDb",
+            expect.anything()
+        );
+        expect(container.resolve(Logger).warn).not.toHaveBeenCalled();
+    });
+
+    it("renames <Infra.OpenSearch> to <Infra.Core.OpenSearch>", async () => {
+        const container = createContainer(undefined, { tags: ["Infra.OpenSearch"] });
+        await container.resolve(Upgrade).execute();
+
+        const mockFile = vi.mocked(container.resolve(WebinyConfigTool).read).mock.results[0].value;
+        expect(mockFile.jsx.contains("Infra.OpenSearch")).toBe(false);
+        expect(mockFile.jsx.contains("Infra.Core.OpenSearch")).toBe(true);
+        expect(container.resolve(WebinyConfigTool).save).toHaveBeenCalledWith(mockFile);
+    });
+
+    it("warns with the line to add when <Infra.Core.DynamoDb /> could not be added", async () => {
+        const container = createContainer(undefined, { editable: false });
+        await container.resolve(Upgrade).execute();
+
+        expect(container.resolve(Logger).warn).toHaveBeenCalledWith(
+            expect.stringContaining("Render <Infra.Core.DynamoDb /> in the Extensions component")
+        );
     });
 
     it("adds Infra.Core.DynamoDb.Pitr and Infra.Core.S3Bucket.Versioning with enabled={false}", async () => {
@@ -156,7 +210,7 @@ describe("Upgrade 6.6.0 - execute", () => {
     });
 
     it("leaves <Api.Mailer.Smtp> alone when the project already renders it", async () => {
-        const container = createContainer(undefined, [true]);
+        const container = createContainer(undefined, { tags: ["Api.Mailer.Smtp"] });
         await container.resolve(Upgrade).execute();
 
         const mockFile = vi.mocked(container.resolve(WebinyConfigTool).read).mock.results[0].value;
@@ -168,7 +222,7 @@ describe("Upgrade 6.6.0 - execute", () => {
     });
 
     it("warns and adds no import when <Api.Mailer.Smtp /> could not be added", async () => {
-        const container = createContainer(undefined, [false, false]);
+        const container = createContainer(undefined, { editable: false });
         await container.resolve(Upgrade).execute();
 
         const mockFile = vi.mocked(container.resolve(WebinyConfigTool).read).mock.results[0].value;

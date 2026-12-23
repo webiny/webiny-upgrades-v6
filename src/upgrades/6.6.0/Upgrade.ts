@@ -38,10 +38,30 @@ class UpgradeImpl implements UpgradeAbstraction.Interface {
             this.packageJsonTool.save(packageJson);
         }
 
+        const webinyConfig = this.webinyConfigTool.read();
+
+        // From 6.6.0, the Core app's resources live under `Infra.Core`. `Infra.OpenSearch` is the one
+        // that older projects can have at the top level. It still works, so a project that renders it
+        // from another file, which isn't edited here, needs no change.
+        webinyConfig.jsx.rename("Infra.OpenSearch", "Infra.Core.OpenSearch");
+
+        // From 6.6.0, no storage is implied: a core deploy is refused when the config declares no
+        // main storage. Every project older than 6.6.0 runs on DynamoDB, with or without OpenSearch,
+        // which only adds to it.
+        if (!webinyConfig.jsx.contains("Infra.Core.DynamoDb")) {
+            webinyConfig.jsx.addChild("Infra.Core.DynamoDb", {
+                comment: "The project's main storage. Core can't be deployed without one."
+            });
+            if (!webinyConfig.jsx.contains("Infra.Core.DynamoDb")) {
+                this.logger.warn(
+                    "Could not add <Infra.Core.DynamoDb /> to webiny.config.tsx. Without it, the next core deploy is refused. Render <Infra.Core.DynamoDb /> in the Extensions component."
+                );
+            }
+        }
+
         // From 6.6.0, production environments get DynamoDB point-in-time recovery and S3 bucket
         // versioning by default. Existing projects opt out so the next deploy leaves their
         // infrastructure as it is.
-        const webinyConfig = this.webinyConfigTool.read();
         webinyConfig.jsx.addChild("Infra.Core.DynamoDb.Pitr", {
             comment:
                 "DynamoDB point-in-time recovery and S3 bucket versioning are on by default for production environments. Remove these two lines to enable them.",

@@ -8,9 +8,10 @@ A DI-registered tool for reading and programmatically modifying a project's `web
 | -------------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------ |
 | `WebinyConfigTool`               | abstraction token | DI token for the tool; resolved to call `read` / `save`.                                               |
 | `WebinyConfigTool.Interface`     | type              | `{ read(): File; save(file: File): void }`                                                             |
-| `WebinyConfigTool.File`          | type              | `{ imports: Imports; jsx: Jsx; save(): void }`                                                         |
+| `WebinyConfigTool.File`          | type              | `{ imports: Imports; jsx: RootJsx; save(): void }`                                                     |
 | `WebinyConfigTool.Imports`       | type              | `{ add(opts: ImportOptions): void; remove(opts: RemoveImportOptions): void }`                          |
 | `WebinyConfigTool.Jsx`           | type              | `{ addChild(tag, opts?); insertBefore(ref, tag, opts?); insertAfter(ref, tag, opts?); contains(tag) }` |
+| `WebinyConfigTool.RootJsx`       | type              | `Jsx & { rename(tag, newTag) }`: `file.jsx`. A `children` callback gets a plain `Jsx`.                 |
 | `WebinyConfigTool.ChildOptions`  | type              | `{ comment?, props?, children? }` passed when adding/inserting elements.                               |
 | `WebinyConfigTool.ImportEntry`   | type              | `string \| Record<string, string>` — plain name or `{ originalName: localAlias }`.                     |
 | `WebinyConfigTool.ImportOptions` | type              | `{ package: string; imports: ImportEntry[] }` passed to `imports.add`.                                 |
@@ -37,6 +38,7 @@ A DI-registered tool for reading and programmatically modifying a project's `web
 | `insertBefore(ref, tag, opts?)` | Inserts a JSX element before the first sibling matching `ref`; no-op if `tag` already exists.                                                                                                         |
 | `insertAfter(ref, tag, opts?)`  | Inserts a JSX element after the first sibling matching `ref`; no-op if `tag` already exists.                                                                                                          |
 | `contains(tag)`                 | Whether `<tag>` is rendered anywhere in the file, at any depth. `addChild` only checks the container's direct children.                                                                               |
+| `rename(tag, newTag)`           | Renames every `<tag>` in the file, at any depth, keeping its props, children and position. Does nothing when the file doesn't render it. Not available inside a `children` callback.                  |
 
 ## Usage
 

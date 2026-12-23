@@ -126,6 +126,55 @@ describe("WebinyConfigJsx — addChild", () => {
         expect(found).toEqual({ Child: true, ProjectAws: false });
     });
 
+    // ── rename ─────────────────────────────────────────────────────────────────
+
+    it("rename() renames every matching element at any depth and leaves the rest as it is", () => {
+        const { jsx, save, read } = createJsx(`export const Extensions = () => {
+    return (
+        <>
+            {/* Search */}
+            <Infra.OpenSearch enabled={true} domainName={"shared"} />
+            <Infra.Env.Is env={"prod"}>
+                <Infra.OpenSearch
+                    enabled={true}
+                />
+            </Infra.Env.Is>
+            {process.env.SEARCH ? <Infra.OpenSearch><Child /></Infra.OpenSearch> : null}
+            <Infra.OpenSearchLike />
+        </>
+    );
+};
+`);
+        jsx.rename("Infra.OpenSearch", "Infra.Core.OpenSearch");
+        expect(jsx.contains("Infra.OpenSearch")).toBe(false);
+        expect(jsx.contains("Infra.Core.OpenSearch")).toBe(true);
+        save();
+        expect(read()).toBe(`export const Extensions = () => {
+    return (
+        <>
+            {/* Search */}
+            <Infra.Core.OpenSearch enabled={true} domainName={"shared"} />
+            <Infra.Env.Is env={"prod"}>
+                <Infra.Core.OpenSearch
+                    enabled={true}
+                />
+            </Infra.Env.Is>
+            {process.env.SEARCH ? <Infra.Core.OpenSearch><Child /></Infra.Core.OpenSearch> : null}
+            <Infra.OpenSearchLike />
+        </>
+    );
+};
+`);
+    });
+
+    it("rename() changes nothing when the file does not render the element", () => {
+        const { jsx, save, read } = createJsx(FIXTURE);
+        jsx.rename("Infra.OpenSearch", "Infra.Core.OpenSearch");
+        save();
+        expect(read()).toBe(FIXTURE);
+        expect(logger.warn).not.toHaveBeenCalled();
+    });
+
     // ── basic insert ───────────────────────────────────────────────────────────
 
     it("inserts a self-closing element after the last fragment child", () => {
