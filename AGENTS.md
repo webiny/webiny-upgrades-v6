@@ -112,6 +112,7 @@ file.jsx.addChild(tag: string, options?: ChildOptions): void
 file.jsx.insertBefore(ref: string, tag: string, options?: ChildOptions): void
 file.jsx.insertAfter(ref: string, tag: string, options?: ChildOptions): void
 file.jsx.contains(tag: string): boolean    // true if <tag> is rendered anywhere in the file, at any depth
+file.jsx.rename(tag: string, newTag: string): void    // renames every <tag> in the file, at any depth; no-op when there is none; not in `children` callbacks
 
 // file
 file.save(): void

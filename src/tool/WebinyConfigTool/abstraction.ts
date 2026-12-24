@@ -13,6 +13,11 @@ interface IWebinyConfigJsx {
     contains(tag: string): boolean;
 }
 
+// What only the whole file can do, so not the `jsx` a `children` callback gets.
+interface IWebinyConfigRootJsx extends IWebinyConfigJsx {
+    rename(tag: string, newTag: string): void;
+}
+
 type IImportEntry = string | Record<string, string>;
 
 interface AddImportOptions {
@@ -32,7 +37,7 @@ interface IWebinyConfigImports {
 
 interface IWebinyConfigFile {
     imports: IWebinyConfigImports;
-    jsx: IWebinyConfigJsx;
+    jsx: IWebinyConfigRootJsx;
     save(): void;
 }
 
@@ -47,6 +52,7 @@ export namespace WebinyConfigTool {
     export type Interface = IWebinyConfigTool;
     export type File = IWebinyConfigFile;
     export type Jsx = IWebinyConfigJsx;
+    export type RootJsx = IWebinyConfigRootJsx;
     export type Imports = IWebinyConfigImports;
     export type ChildOptions = AddChildOptions;
     export type ImportEntry = IImportEntry;

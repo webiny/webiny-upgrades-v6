@@ -9,7 +9,7 @@ type InsertPosition =
     | { mode: "before"; ref: string }
     | { mode: "after"; ref: string };
 
-export class WebinyConfigJsx implements WebinyConfigTool.Jsx {
+export class WebinyConfigJsx implements WebinyConfigTool.RootJsx {
     private readonly jsxTextBuilder = new JsxTextBuilder();
 
     public constructor(
@@ -39,11 +39,29 @@ export class WebinyConfigJsx implements WebinyConfigTool.Jsx {
 
     // Whether `<tag>` is rendered anywhere in the file, at any depth.
     public contains(tag: string): boolean {
-        const tagNames = [
+        return this.getTagNames(tag).length > 0;
+    }
+
+    // Renames every `<tag>` in the file, at any depth. Props, children and position stay as they are.
+    public rename(tag: string, newTag: string): void {
+        // Last one first, so the positions of the others stay right.
+        const ranges = this.getTagNames(tag)
+            .map(name => [name.getStart(), name.getEnd()] as [number, number])
+            .sort(([a], [b]) => b - a);
+        for (const range of ranges) {
+            this.sourceFile.replaceText(range, newTag);
+        }
+    }
+
+    // The names in the opening, closing and self-closing tags of every `<tag>`.
+    private getTagNames(tag: string): Node[] {
+        return [
             ...this.sourceFile.getDescendantsOfKind(SyntaxKind.JsxOpeningElement),
+            ...this.sourceFile.getDescendantsOfKind(SyntaxKind.JsxClosingElement),
             ...this.sourceFile.getDescendantsOfKind(SyntaxKind.JsxSelfClosingElement)
-        ].map(element => element.getTagNameNode().getText());
-        return tagNames.includes(tag);
+        ]
+            .map(element => element.getTagNameNode())
+            .filter(name => name.getText() === tag);
     }
 
     private addToContainer(

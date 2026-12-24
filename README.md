@@ -152,6 +152,7 @@ class UpgradeImpl implements UpgradeAbstraction.Interface {
     // file.imports.add — add named imports (merges into existing declaration, skips duplicates)
     // file.jsx.addChild — structural merge into existing parents (warns and skips duplicates)
     // file.jsx.insertBefore / insertAfter — position a new element relative to a named sibling
+    // file.jsx.rename — rename every <tag> in the file, keeping its props and children
     const webinyConfig = this.webinyConfigTool.read();
     webinyConfig.imports.add({ package: "@webiny/extensions", imports: ["Infra"] });
     webinyConfig.jsx.addChild("Infra.Env.IsProd", {
